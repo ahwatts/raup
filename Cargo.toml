@@ -5,7 +5,7 @@ edition = "2021"
 
 [dependencies]
 serde_json = "^1.0.85"
-# flate2 = "^1.0.24"
+flate2 = "^1.0.24"
 
 [dependencies.serde]
 version = "^1.0.145"
