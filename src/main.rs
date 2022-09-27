@@ -9,7 +9,7 @@ struct Release {
 #[derive(Debug, Deserialize)]
 struct ReleaseAsset {
     name: String,
-    size: u64,
+    size: usize,
     browser_download_url: String,
 }
 
@@ -34,8 +34,17 @@ fn find_asset<'a>(target: &str, release: &'a Release) -> Option<&'a ReleaseAsset
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let target = env!("RAUP_TARGET");
     let release = retrieve_release(None)?;
-    dbg!(&release);
-    let asset = find_asset(target, &release);
-    dbg!(&asset);
+    let asset = find_asset(target, &release).ok_or("No asset found")?;
+    dbg!(asset);
+
+    let mut asset_bytes: Vec<u8> = Vec::with_capacity(asset.size);
+    let asset_resp = ureq::get(&asset.browser_download_url).call()?;
+    let content_length: usize = str::parse(asset_resp.header("Content-Length").unwrap_or_default())?;
+    if content_length != asset.size {
+        return Err(format!("Unexpected size for asset: expected {:?}, got {:?}", asset.size, content_length).into());
+    }
+    asset_resp.into_reader().read_to_end(&mut asset_bytes)?;
+    dbg!(asset_bytes.len());
+
     Ok(())
 }
