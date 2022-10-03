@@ -1,11 +1,11 @@
 use flate2::read::GzDecoder;
 use serde::Deserialize;
 
-use std::io::Read;
+use std::{fs, io::Read, process::Command, ffi::OsStr};
 
 #[derive(Debug, Deserialize)]
 struct Release {
-    // tag_name: String,
+    tag_name: String,
     assets: Vec<ReleaseAsset>,
 }
 
@@ -37,9 +37,18 @@ fn find_asset<'a>(target: &str, release: &'a Release) -> Option<&'a ReleaseAsset
     release.assets.iter().find(|a| a.name == asset_name)
 }
 
+fn print_rust_analyzer_version(binary_path: impl AsRef<OsStr>) {
+    let output = Command::new(binary_path)
+        .arg("--version")
+        .output()
+        .expect("Unable to run rust-analyzer to print its version");
+    dbg!(output);
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let target = env!("RAUP_TARGET");
     let release = retrieve_release(None)?;
+    dbg!(&release.tag_name);
     let asset = find_asset(target, &release).ok_or("No asset found")?;
     dbg!(asset);
 
@@ -62,6 +71,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     decoder.read_to_end(&mut binary_bytes)?;
 
     dbg!(binary_bytes.len());
+
+    let binary_path = "C:\\Users\\Andrew\\.local\\bin\\rust-analyzer.exe";
+    let new_binary_path = "C:\\Users\\Andrew\\.local\\bin\\rust-analyzer-new.exe";
+    print_rust_analyzer_version(binary_path);
+    println!("Writing to {}", new_binary_path);
+    fs::write(new_binary_path, binary_bytes)?;
+    println!("Done writing to {}", new_binary_path);
+    print_rust_analyzer_version(new_binary_path);
+    fs::rename(new_binary_path, binary_path)?;
 
     Ok(())
 }
