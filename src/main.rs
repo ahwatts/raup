@@ -1,7 +1,15 @@
 use flate2::read::GzDecoder;
 use serde::Deserialize;
 
-use std::{fs, io::Read, process::Command, ffi::OsStr};
+use std::{
+    ffi::OsStr,
+    fs::{self, OpenOptions},
+    io::{Read, Write},
+    process::Command,
+};
+
+#[cfg(unix)]
+use std::os::unix::prelude::OpenOptionsExt;
 
 #[derive(Debug, Deserialize)]
 struct Release {
@@ -72,11 +80,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     dbg!(binary_bytes.len());
 
+    #[cfg(windows)]
     let binary_path = "C:\\Users\\Andrew\\.local\\bin\\rust-analyzer.exe";
+
+    #[cfg(unix)]
+    let binary_path = "/home/awatts/.local/bin/rust-analyzer";
+
+    #[cfg(windows)]
     let new_binary_path = "C:\\Users\\Andrew\\.local\\bin\\rust-analyzer-new.exe";
+
+    #[cfg(unix)]
+    let new_binary_path = "/home/awatts/.local/bin/rust-analyzer-new";
+
+    let mut open_opts = OpenOptions::new();
+    open_opts.create(true).write(true).truncate(true);
+
+    #[cfg(unix)]
+    open_opts.mode(0o755);
+
     print_rust_analyzer_version(binary_path);
     println!("Writing to {}", new_binary_path);
-    fs::write(new_binary_path, binary_bytes)?;
+    {
+        let mut f = open_opts.open(new_binary_path)?;
+        f.write_all(&binary_bytes)?;
+        fs::write(new_binary_path, binary_bytes)?;
+    }
     println!("Done writing to {}", new_binary_path);
     print_rust_analyzer_version(new_binary_path);
     fs::rename(new_binary_path, binary_path)?;
