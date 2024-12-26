@@ -4,13 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+serde = { version = "^1.0.145", features = ["derive"] }
 serde_json = "^1.0.85"
-flate2 = "^1.0.24"
-
-[dependencies.serde]
-version = "^1.0.145"
-features = ["derive"]
-
-[dependencies.ureq]
-version = "^2.5.0"
-features = ["json"]
+ureq = { version = "^2.5.0", features = ["json"] }
+zip = "2.2.2"

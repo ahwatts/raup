@@ -1,10 +1,10 @@
-use flate2::read::GzDecoder;
 use serde::Deserialize;
+use zip::ZipArchive;
 
 use std::{
     ffi::OsStr,
     fs::{self, OpenOptions},
-    io::{Read, Write},
+    io::{self, Cursor, Read, Write},
     process::Command,
 };
 
@@ -41,8 +41,16 @@ fn retrieve_release(version: Option<&str>) -> Result<Release, Box<dyn std::error
 }
 
 fn find_asset<'a>(target: &str, release: &'a Release) -> Option<&'a ReleaseAsset> {
-    let asset_name = format!("rust-analyzer-{}.gz", target);
+    let asset_name = format!("rust-analyzer-{}.zip", target);
     release.assets.iter().find(|a| a.name == asset_name)
+}
+
+fn extract_from_zip(buf: &[u8]) -> Vec<u8> {
+    let mut zip = ZipArchive::new(Cursor::new(buf)).unwrap();
+    let mut entry = zip.by_name("rust-analyzer.exe").expect("No rust-analyzer.exe in zip file");
+    let mut output = Vec::new();
+    io::copy(&mut entry, &mut output).unwrap();    
+    output
 }
 
 fn print_rust_analyzer_version(binary_path: impl AsRef<OsStr>) {
@@ -74,20 +82,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     asset_resp.into_reader().read_to_end(&mut asset_bytes)?;
     dbg!(asset_bytes.len());
 
-    let mut binary_bytes = Vec::new();
-    let mut decoder = GzDecoder::new(asset_bytes.as_slice());
-    decoder.read_to_end(&mut binary_bytes)?;
-
+    let binary_bytes = extract_from_zip(&asset_bytes);
     dbg!(binary_bytes.len());
 
     #[cfg(windows)]
-    let binary_path = "C:\\Users\\Andrew\\.local\\bin\\rust-analyzer.exe";
+    let binary_path = "C:\\Users\\runkl\\.local\\bin\\rust-analyzer.exe";
 
     #[cfg(unix)]
     let binary_path = "/home/awatts/.local/bin/rust-analyzer";
 
     #[cfg(windows)]
-    let new_binary_path = "C:\\Users\\Andrew\\.local\\bin\\rust-analyzer-new.exe";
+    let new_binary_path = "C:\\Users\\runkl\\.local\\bin\\rust-analyzer-new.exe";
 
     #[cfg(unix)]
     let new_binary_path = "/home/awatts/.local/bin/rust-analyzer-new";
@@ -98,7 +103,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(unix)]
     open_opts.mode(0o755);
 
-    print_rust_analyzer_version(binary_path);
+    if fs::exists(binary_path).unwrap() {
+        print_rust_analyzer_version(binary_path);
+    }
+    
     println!("Writing to {}", new_binary_path);
     {
         let mut f = open_opts.open(new_binary_path)?;
