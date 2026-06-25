@@ -1,3 +1,4 @@
+#[allow(unused_imports)]
 use flate2::bufread::GzDecoder;
 use serde::Deserialize;
 use zip::ZipArchive;
@@ -111,8 +112,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     #[cfg(windows)]
     {
-        binary_path = binary_path.set_extension("exe");
-        new_binary_path = new_binary_path.set_extension("exe");
+        binary_path.set_extension("exe");
+        new_binary_path.set_extension("exe");
     }
 
     let mut open_opts = OpenOptions::new();
